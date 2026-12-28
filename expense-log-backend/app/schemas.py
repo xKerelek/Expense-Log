@@ -1,13 +1,10 @@
-from pydantic import  BaseModel, Field, field_validator
+from pydantic import  BaseModel, ConfigDict, Field
+
+MAX_DESCRIPTION_LENGTH = 200
+MAX_CATEGORY_LENGTH = 50
 
 class ExpenseCreate(BaseModel):
-    description: str
+    model_config = ConfigDict(str_strip_whitespace=True)
+    description: str = Field(min_length=1, max_length=MAX_DESCRIPTION_LENGTH)
     amount: float = Field(gt=0)
-    category: str
-
-    @field_validator("description")
-    @classmethod
-    def description_must_not_be_empty(cls, value: str) -> str:
-        if not value.strip():
-            raise ValueError("Expense description cannot be empty")
-        return value.strip()
+    category: str = Field(min_length=1, max_length=MAX_CATEGORY_LENGTH)

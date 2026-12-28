@@ -9,11 +9,11 @@ def export_expenses_to_csv(expenses: list[dict]) -> str:
     for item in expenses:
         description = str(item["description"])
         if description.startswith(("=", "+", "-", "@", "\t", "\r")):
-            description = f"'{description}'"
+            description = f"'{description}"
 
         category = str(item["category"])
         if category.startswith(("=", "+", "-", "@", "\t", "\r")):
-            category = f"'{category}'"
+            category = f"'{category}"
 
         writer.writerow([
             item["id"],

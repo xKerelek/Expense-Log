@@ -1,24 +1,27 @@
 import csv
 import io
+from collections.abc import Mapping, Sequence
+from typing import Any
 
-def export_expenses_to_csv(expenses: list[dict]) -> str:
+CSV_HEADERS = ("id", "description", "amount", "category")
+DANGEROUS_CSV_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+def sanitize_csv_cell(value: object) -> str:
+    text = str(value)
+    if text.startswith(DANGEROUS_CSV_PREFIXES):
+        return f"'{text}"
+    return text
+
+def export_expenses_to_csv(expenses: Sequence[Mapping[str, Any]]) -> str:
     output = io.StringIO()
     writer = csv.writer(output)
-    writer.writerow(["id", "description", "amount", "category"])
+    writer.writerow(CSV_HEADERS)
 
     for item in expenses:
-        description = str(item["description"])
-        if description.startswith(("=", "+", "-", "@", "\t", "\r")):
-            description = f"'{description}"
-
-        category = str(item["category"])
-        if category.startswith(("=", "+", "-", "@", "\t", "\r")):
-            category = f"'{category}"
-
         writer.writerow([
             item["id"],
-            description,
+            sanitize_csv_cell(item["description"]),
             f"{item['amount']:.2f}",
-            category
+            sanitize_csv_cell(item["category"]),
         ])
     return output.getvalue()

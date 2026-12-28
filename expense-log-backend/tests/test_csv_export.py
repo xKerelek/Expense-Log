@@ -2,7 +2,7 @@ import csv
 import io
 import pytest
 
-from app.csv_exporter import export_expense_to_csv
+from app.csv_exporter import export_expenses_to_csv
 
 def test_exports_normal_expense_to_csv():
     expenses = [

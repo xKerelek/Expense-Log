@@ -1,0 +1,26 @@
+# Python / Backend
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.db
+*.sqlite3
+.env
+
+# Node / Frontend
+node_modules/
+dist/
+*.local
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/
+
+# Course materials
+bijo_lab_07_projekt.pdf

@@ -66,7 +66,7 @@ def create_app(db_path: str="expenses.db") -> FastAPI:
             "exp": datetime.now(timezone.utc) + timedelta(hours=1),
         }
         token = jwt.encode(payload, JWT_SECRET_KEY, algorithm=JWT_ALGORITHM)
-        return {"access-token": token, "token-type": "bearer"}
+        return {"access_token": token, "token_type": "bearer"}
 
     return app
 

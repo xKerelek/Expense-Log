@@ -1,20 +1,8 @@
-from datetime import datetime, timedelta, timezone
-import os
 import sqlite3
-
-from argon2 import PasswordHasher
 from fastapi import FastAPI, HTTPException, status
-import jwt
-from pwdlib import PasswordHash
 
 from app.schemas import UserCredentials
-
-JWT_SECRET_KEY = os.getenv(
-    "JWT_SECRET_KEY",
-    "dev-only-secret-key-change-in-production-32bytes"
-)
-JWT_ALGORITHM = "HS256"
-password_hasher = PasswordHash.recommended()
+from app.security import create_access_token, hash_password, verify_password
 
 def create_app(db_path: str="expenses.db") -> FastAPI:
     app = FastAPI(title="Expenses-Log API")
@@ -29,9 +17,10 @@ def create_app(db_path: str="expenses.db") -> FastAPI:
            )
            """
         )
+
     @app.post("/api/auth/register", status_code=status.HTTP_201_CREATED)
     def register(credentials: UserCredentials):
-        hashed = password_hasher.hash(credentials.password)
+        hashed = hash_password(credentials.password)
         try:
             with sqlite3.connect(db_path) as conn:
                 cursor = conn.execute(
@@ -54,18 +43,13 @@ def create_app(db_path: str="expenses.db") -> FastAPI:
                 (credentials.username,)
             ).fetchone()
 
-        if not row or not password_hasher.verify(credentials.password, row[2]):
+        if not row or not verify_password(credentials.password, row[2]):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid credentials"
             )
 
-        payload = {
-            "sub": str(row[0]),
-            "username": row[1],
-            "exp": datetime.now(timezone.utc) + timedelta(hours=1),
-        }
-        token = jwt.encode(payload, JWT_SECRET_KEY, algorithm=JWT_ALGORITHM)
+        token = create_access_token(row[0], row[1])
         return {"access_token": token, "token_type": "bearer"}
 
     return app

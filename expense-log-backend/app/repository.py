@@ -1,11 +1,10 @@
 from app.database import get_connection
+from app.schemas import ExpenseCreate
 
 def insert_expense(
     db_path: str,
     user_id: int,
-    description: str,
-    amount: float,
-    category: str,
+    expense: ExpenseCreate,
 ) -> dict:
     with get_connection(db_path) as conn:
         cursor = conn.execute(
@@ -13,16 +12,13 @@ def insert_expense(
             INSERT INTO expenses (user_id, description, amount, category)
             VALUES (?, ?, ?, ?)
             """,
-            (user_id, description, amount, category),
+            (user_id, expense.description, expense.amount, expense.category),
         )
         expense_id = cursor.lastrowid
     return {
         "id": expense_id,
-        "description": description,
-        "amount": amount,
-        "category": category,
+        **expense.model_dump()
     }
-
 
 def fetch_user_expenses(db_path: str, user_id: int) -> list[dict]:
     with get_connection(db_path) as conn:
@@ -50,9 +46,7 @@ def update_user_expense(
     db_path: str,
     expense_id: int,
     user_id: int,
-    description: str,
-    amount: float,
-    category: str,
+    expense: ExpenseCreate,
 ) -> dict | None:
     with get_connection(db_path) as conn:
         cursor = conn.execute(
@@ -61,13 +55,11 @@ def update_user_expense(
             SET description = ?, amount = ?, category = ?
             WHERE id = ? AND user_id = ?
             """,
-            (description, amount, category, expense_id, user_id),
+            (expense.description, expense.amount, expense.category, expense_id, user_id),
         )
     if cursor.rowcount == 0:
         return None
     return {
         "id": expense_id,
-        "description": description,
-        "amount": amount,
-        "category": category,
+        **expense.model_dump()
     }

@@ -57,13 +57,7 @@ def create_app(db_path: str="expenses.db") -> FastAPI:
             expense: ExpenseCreate,
             user_id: int = Depends(get_current_user_id),
     ):
-        return insert_expense(
-            db_path,
-            user_id,
-            expense.description,
-            expense.amount,
-            expense.category,
-        )
+        return insert_expense(db_path, user_id, expense)
 
     @app.get("/api/expenses")
     def list_expenses(user_id: int = Depends(get_current_user_id)):
@@ -92,14 +86,8 @@ def create_app(db_path: str="expenses.db") -> FastAPI:
         expense: ExpenseCreate,
         user_id: int = Depends(get_current_user_id),
     ):
-        updated = update_user_expense(
-            db_path,
-            expense_id,
-            user_id,
-            expense.description,
-            expense.amount,
-            expense.category,
-        )
+        updated = update_user_expense(db_path, expense_id, user_id, expense)
+
         if not updated:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,

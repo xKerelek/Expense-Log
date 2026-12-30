@@ -80,3 +80,40 @@ def test_user_cannot_delete_or_see_another_user_expense_idor(tmp_path):
 
     karol_list = client.get("/api/expenses", headers=karol_headers)
     assert len(karol_list.json()["expenses"]) == 1
+
+def test_user_can_update_own_expenses(tmp_path):
+    client = TestClient(create_app(db_path=str(tmp_path / "test.db")))
+    headers = auth_headers(client, username="karol", password="tymczasowe123")
+
+    created = client.post(
+        "/api/expenses",
+        json={"description": "Kawa", "amount": 15.0, "category": "Jedzenie"},
+        headers=headers,
+    ).json()
+
+    update_res = client.put(
+        f"/api/expenses/{created['id']}",
+        json={"description": "Obiad", "amount": 35.0, "category": "Jedzenie"},
+        headers=headers,
+    )
+    assert update_res.status_code == 200
+    assert update_res.json()["description"] == "Obiad"
+    assert update_res.json()["amount"] == 35.0
+
+def test_user_cannot_update_another_user_expense_idor(tmp_path):
+    client = TestClient(create_app(db_path=str(tmp_path / "test.db")))
+    karol_headers = auth_headers(client, username="karol", password="tymczasowe123")
+    anna_headers = auth_headers(client, username="anna", password="dwaBulkiKielbasa2")
+
+    created = client.post(
+        "/api/expenses",
+        json={"description": "Kawa", "amount": 15.0, "category": "Jedzenie"},
+        headers=karol_headers,
+    ).json()
+
+    idor_res = client.put(
+        f"/api/expenses/{created['id']}",
+        json={"description": "Zhakowane", "amount": 1.0, "category": "Inne"},
+        headers=anna_headers,
+    )
+    assert idor_res.status_code == 404

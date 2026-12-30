@@ -52,7 +52,7 @@ def test_user_can_delete_own_expenses(tmp_path):
         headers=headers,
     ).json()
 
-    delete_res = client.detele(f"/api/expenses/{created['id']}", headers=headers)
+    delete_res = client.delete(f"/api/expenses/{created['id']}", headers=headers)
     assert delete_res.status_code == 204
 
     list_res = client.get("/api/expenses", headers=headers)

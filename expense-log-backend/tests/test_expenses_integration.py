@@ -56,7 +56,7 @@ def test_user_can_delete_own_expenses(tmp_path):
     assert delete_res.status_code == 204
 
     list_res = client.get("/api/expenses", headers=headers)
-    assert list_res.json("expenses") == []
+    assert list_res.json()["expenses"] == []
 
 def test_user_cannot_delete_or_see_another_user_expense_idor(tmp_path):
     client = TestClient(create_app(db_path=str(tmp_path / "test.db")))
@@ -70,7 +70,7 @@ def test_user_cannot_delete_or_see_another_user_expense_idor(tmp_path):
     ).json()
 
     anna_list = client.get("/api/expenses", headers=anna_headers)
-    assert anna_list.json("expenses") == []
+    assert anna_list.json()["expenses"] == []
 
     idor_delete = client.delete(
         f"/api/expenses/{created['id']}",
@@ -79,4 +79,4 @@ def test_user_cannot_delete_or_see_another_user_expense_idor(tmp_path):
     assert idor_delete.status_code == 404
 
     karol_list = client.get("/api/expenses", headers=karol_headers)
-    assert len(karol_list.json("expenses")) == 1
+    assert len(karol_list.json()["expenses"]) == 1

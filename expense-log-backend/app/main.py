@@ -1,6 +1,6 @@
 import sqlite3
 
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, status, Response
 from app.database import init_db, get_connection
 from app.schemas import ExpenseCreate, UserCredentials
 from app.summary import summarize_expenses
@@ -87,6 +87,25 @@ def create_app(db_path: str="expenses.db") -> FastAPI:
             "expenses": expenses,
             "summary": summarize_expenses(expenses),
         }
+
+    @app.delete("/api/expenses/{expense_id}", status_code=status.HTTP_204_NO_CONTENT)
+    def delete_expense(
+            expense_id: int,
+            user_id: int = Depends(get_current_user_id),
+    ):
+        with get_connection(db_path) as conn:
+            cursor = conn.execute(
+                "DELETE FROM expenses WHERE id = ? AND user_id = ?",
+                (expense_id, user_id),
+            )
+        if cursor.rowcount == 0:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Expense not found",
+            )
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
     return app
 
 app = create_app()

@@ -41,3 +41,42 @@ def test_create_expense_rejects_mass_assignment_fields(tmp_path):
         headers=headers,
     )
     assert res.status_code == 422
+
+def test_user_can_delete_own_expenses(tmp_path):
+    client = TestClient(create_app(db_path=str(tmp_path / "test.db")))
+    headers = auth_headers(client, username="karol", password="tymczasowe123")
+
+    created = client.post(
+        "/api/expenses",
+        json={"description": "Bilet", "amount": 6.74, "category": "Transport"},
+        headers=headers,
+    ).json()
+
+    delete_res = client.detele(f"/api/expenses/{created['id']}", headers=headers)
+    assert delete_res.status_code == 204
+
+    list_res = client.get("/api/expenses", headers=headers)
+    assert list_res.json("expenses") == []
+
+def test_user_cannot_delete_or_see_another_user_expense_idor(tmp_path):
+    client = TestClient(create_app(db_path=str(tmp_path / "test.db")))
+    karol_headers = auth_headers(client, username="karol", password="tymczasowe123")
+    anna_headers = auth_headers(client, username="anna", password="dwaBulkiKielbasa2")
+
+    created = client.post(
+        "/api/expenses",
+        json={"description": "Wydatek", "amount": 500.0, "category": "Inne"},
+        headers=karol_headers,
+    ).json()
+
+    anna_list = client.get("/api/expenses", headers=anna_headers)
+    assert anna_list.json("expenses") == []
+
+    idor_delete = client.delete(
+        f"/api/expenses/{created['id']}",
+        headers=anna_headers,
+    )
+    assert idor_delete.status_code == 404
+
+    karol_list = client.get("/api/expenses", headers=karol_headers)
+    assert len(karol_list.json("expenses")) == 1

@@ -117,3 +117,44 @@ def test_user_cannot_update_another_user_expense_idor(tmp_path):
         headers=anna_headers,
     )
     assert idor_res.status_code == 404
+
+def test_list_expenses_can_filter_by_category(tmp_path):
+    client = TestClient(create_app(db_path=str(tmp_path / "test.db")))
+    headers = auth_headers(client, "karol", "tymczasowe123")
+
+    client.post(
+        "/api/expenses",
+        json={"description": "Kawa", "amount": 15.0, "category": "Jedzenie"},
+        headers=headers,
+    )
+    client.post(
+        "/api/expenses",
+        json={"description": "Bilet", "amount": 10.0, "category": "Transport"},
+        headers=headers,
+    )
+
+    res = client.get("/api/expenses", params={"category": "Jedzenie"}, headers=headers)
+    assert res.status_code == 200
+    body = res.json()
+    assert len(body["expenses"]) == 1
+    assert body["expenses"][0]["category"] == "Jedzenie"
+    assert body["summary"]["total"] == 15.0
+
+
+def test_category_filter_is_safe_against_sql_injection(tmp_path):
+    client = TestClient(create_app(db_path=str(tmp_path / "test.db")))
+    headers = auth_headers(client, "karol", "tymczasowe123")
+
+    client.post(
+        "/api/expenses",
+        json={"description": "Kawa", "amount": 15.0, "category": "Jedzenie"},
+        headers=headers,
+    )
+
+    res = client.get(
+        "/api/expenses",
+        params={"category": "' OR '1'='1"},
+        headers=headers,
+    )
+    assert res.status_code == 200
+    assert res.json()["expenses"] == []

@@ -1,6 +1,9 @@
 from datetime import datetime, timedelta, timezone
 import os
 
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
 import jwt
 from pwdlib import PasswordHash
 
@@ -13,6 +16,7 @@ TOKEN_EXPIRE_HOURS = 1
 
 password_hasher = PasswordHash.recommended()
 
+bearer_scheme = HTTPBearer(auto_error=False)
 
 def hash_password(password: str) -> str:
     return password_hasher.hash(password)
@@ -33,3 +37,20 @@ def create_access_token(user_id: int, username: str) -> str:
 
 def decode_access_token(token: str) -> dict:
     return jwt.decode(token, JWT_SECRET_KEY, algorithms=[JWT_ALGORITHM])
+
+def get_current_user_id(
+        credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> int:
+    if not credentials:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Missing authentication credentials",
+        )
+    try:
+        payload = decode_access_token(credentials.credentials)
+        return int(payload["sub"])
+    except (jwt.InvalidTokenError, KeyError, ValueError):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid authentication token",
+        )

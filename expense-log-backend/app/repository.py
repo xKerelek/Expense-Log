@@ -45,3 +45,29 @@ def remove_user_expense(db_path: str, expense_id: int, user_id: int) -> bool:
             (expense_id, user_id),
         )
     return cursor.rowcount > 0
+
+def update_user_expense(
+    db_path: str,
+    expense_id: int,
+    user_id: int,
+    description: str,
+    amount: float,
+    category: str,
+) -> dict | None:
+    with get_connection(db_path) as conn:
+        cursor = conn.execute(
+            """
+            UPDATE expenses
+            SET description = ?, amount = ?, category = ?
+            WHERE id = ? AND user_id = ?
+            """,
+            (description, amount, category, expense_id, user_id),
+        )
+    if cursor.rowcount == 0:
+        return None
+    return {
+        "id": expense_id,
+        "description": description,
+        "amount": amount,
+        "category": category,
+    }

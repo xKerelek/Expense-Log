@@ -4,7 +4,7 @@ from fastapi import Depends, FastAPI, HTTPException, status, Response
 from app.database import init_db, get_connection
 from app.schemas import ExpenseCreate, UserCredentials
 from app.summary import summarize_expenses
-from app.repository import fetch_user_expenses, insert_expense, remove_user_expense
+from app.repository import fetch_user_expenses, insert_expense, remove_user_expense, update_user_expense
 
 from app.security import (
     create_access_token,
@@ -84,6 +84,28 @@ def create_app(db_path: str="expenses.db") -> FastAPI:
                 detail="Expense not found"
             )
         return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+    @app.put("/api/expenses/{expense_id}")
+    def update_expense(
+        expense_id: int,
+        expense: ExpenseCreate,
+        user_id: int = Depends(get_current_user_id),
+    ):
+        updated = update_user_expense(
+            db_path,
+            expense_id,
+            user_id,
+            expense.description,
+            expense.amount,
+            expense.category,
+        )
+        if not updated:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Expense not found",
+            )
+        return updated
 
     return app
 

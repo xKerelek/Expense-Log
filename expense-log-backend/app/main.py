@@ -4,6 +4,7 @@ from fastapi import Depends, FastAPI, HTTPException, status, Response
 from app.database import init_db, get_connection
 from app.schemas import ExpenseCreate, UserCredentials
 from app.summary import summarize_expenses
+from app.repository import fetch_user_expenses, insert_expense, remove_user_expense
 
 from app.security import (
     create_access_token,
@@ -56,33 +57,17 @@ def create_app(db_path: str="expenses.db") -> FastAPI:
             expense: ExpenseCreate,
             user_id: int = Depends(get_current_user_id),
     ):
-        with get_connection(db_path) as conn:
-            cursor = conn.execute(
-                """
-                INSERT INTO expenses(user_id, description, amount, category) VALUES (?, ?, ?, ?)
-                """,
-                (user_id, expense.description, expense.amount, expense.category)
-            )
-            expense_id = cursor.lastrowid
-        return {
-            "id": expense_id,
-            "description": expense.description,
-            "amount": expense.amount,
-            "category": expense.category,
-        }
+        return insert_expense(
+            db_path,
+            user_id,
+            expense.description,
+            expense.amount,
+            expense.category,
+        )
 
     @app.get("/api/expenses")
     def list_expenses(user_id: int = Depends(get_current_user_id)):
-        with get_connection(db_path) as conn:
-            rows = conn.execute(
-                """
-                SELECT id, description, amount, category
-                FROM expenses WHERE user_id = ?
-                ORDER BY id DESC
-                """,
-                (user_id,)
-            ).fetchall()
-        expenses = [dict(row) for row in rows]
+        expenses = fetch_user_expenses(db_path, user_id)
         return {
             "expenses": expenses,
             "summary": summarize_expenses(expenses),
@@ -93,18 +78,12 @@ def create_app(db_path: str="expenses.db") -> FastAPI:
             expense_id: int,
             user_id: int = Depends(get_current_user_id),
     ):
-        with get_connection(db_path) as conn:
-            cursor = conn.execute(
-                "DELETE FROM expenses WHERE id = ? AND user_id = ?",
-                (expense_id, user_id),
-            )
-        if cursor.rowcount == 0:
+        if not remove_user_expense(db_path, expense_id, user_id):
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail="Expense not found",
+                detail="Expense not found"
             )
         return Response(status_code=status.HTTP_204_NO_CONTENT)
-
 
     return app
 

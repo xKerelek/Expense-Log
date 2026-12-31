@@ -60,8 +60,8 @@ def create_app(db_path: str="expenses.db") -> FastAPI:
         return insert_expense(db_path, user_id, expense)
 
     @app.get("/api/expenses")
-    def list_expenses(user_id: int = Depends(get_current_user_id)):
-        expenses = fetch_user_expenses(db_path, user_id)
+    def list_expenses(category: str | None = None, user_id: int = Depends(get_current_user_id)):
+        expenses = fetch_user_expenses(db_path, user_id, category)
         return {
             "expenses": expenses,
             "summary": summarize_expenses(expenses),

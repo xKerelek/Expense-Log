@@ -20,17 +20,33 @@ def insert_expense(
         **expense.model_dump()
     }
 
-def fetch_user_expenses(db_path: str, user_id: int) -> list[dict]:
+def fetch_user_expenses(
+        db_path: str,
+        user_id: int,
+        category: str | None = None
+) -> list[dict]:
     with get_connection(db_path) as conn:
-        rows = conn.execute(
-            """
-            SELECT id, description, amount, category
-            FROM expenses
-            WHERE user_id = ?
-            ORDER BY id DESC
-            """,
-            (user_id,),
-        ).fetchall()
+
+        if category:
+            rows = conn.execute(
+                """
+                SELECT id, description, amount, category
+                FROM expenses
+                WHERE user_id = ? AND category = ?
+                ORDER BY id DESC
+                """,
+            (user_id, category),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                """
+                SELECT id, description, amount, category
+                FROM expenses
+                WHERE user_id = ?
+                ORDER BY id DESC
+                """,
+                (user_id,),
+            ).fetchall()
     return [dict(row) for row in rows]
 
 

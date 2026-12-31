@@ -25,28 +25,18 @@ def fetch_user_expenses(
         user_id: int,
         category: str | None = None
 ) -> list[dict]:
-    with get_connection(db_path) as conn:
+    query = "SELECT id, description, amount, category FROM expenses WHERE user_id = ?"
+    params: list[object] = [user_id]
 
-        if category:
-            rows = conn.execute(
-                """
-                SELECT id, description, amount, category
-                FROM expenses
-                WHERE user_id = ? AND category = ?
-                ORDER BY id DESC
-                """,
-            (user_id, category),
-            ).fetchall()
-        else:
-            rows = conn.execute(
-                """
-                SELECT id, description, amount, category
-                FROM expenses
-                WHERE user_id = ?
-                ORDER BY id DESC
-                """,
-                (user_id,),
-            ).fetchall()
+    if category and category.strip():
+        query += "AND category = ?"
+        params.append(category.strip())
+
+    query += "ORDER BY id DESC"
+
+    with get_connection(db_path) as conn:
+        rows = conn.execute(query, params).fetchall()
+
     return [dict(row) for row in rows]
 
 

@@ -158,3 +158,30 @@ def test_category_filter_is_safe_against_sql_injection(tmp_path):
     )
     assert res.status_code == 200
     assert res.json()["expenses"] == []
+
+def test_export_csv_returns_only_own_expenses_and_neutralizes_formulas(tmp_path):
+    client = TestClient(create_app(db_path=str(tmp_path / "test.db")))
+    karol_headers = auth_headers(client, "karol", "tymczasowe123")
+    anna_headers = auth_headers(client, "anna", "dwaBulkiKielbasa2")
+
+    client.post(
+        "/api/expenses",
+        json={
+            "description": '=HYPERLINK("http://evil.com","Kliknij")',
+            "amount": 25.0,
+            "category": "Jedzenie",
+        },
+        headers=karol_headers,
+    )
+    client.post(
+        "/api/expenses",
+        json={"description": "Sekret Anny", "amount": 999.0, "category": "Inne"},
+        headers=anna_headers,
+    )
+
+    res = client.get("/api/expenses/export", headers=karol_headers)
+    assert res.status_code == 200
+    assert res.headers["content-type"].startswith("text/csv")
+    assert "attachment" in res.headers["content-disposition"]
+    assert "'=HYPERLINK" in res.text
+    assert "Sekret Anny" not in res.text

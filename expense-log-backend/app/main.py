@@ -5,6 +5,7 @@ from app.database import init_db, get_connection
 from app.schemas import ExpenseCreate, UserCredentials
 from app.summary import summarize_expenses
 from app.repository import fetch_user_expenses, insert_expense, remove_user_expense, update_user_expense
+from app.csv_exporter import export_expenses_to_csv
 
 from app.security import (
     create_access_token,
@@ -79,6 +80,19 @@ def create_app(db_path: str="expenses.db") -> FastAPI:
             )
         return Response(status_code=status.HTTP_204_NO_CONTENT)
 
+
+    @app.get("/api/expenses/export")
+    def export_expenses(
+            category: str | None = None,
+            user_id: int = Depends(get_current_user_id),
+    ):
+        expenses = fetch_user_expenses(db_path, user_id, category)
+        csv_content = (export_expenses_to_csv(expenses))
+        return Response(
+            content=csv_content,
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": "attachment; filename=expenses.csv"},
+        )
 
     @app.put("/api/expenses/{expense_id}")
     def update_expense(

@@ -1,10 +1,17 @@
 import sqlite3
 
 from fastapi import Depends, FastAPI, HTTPException, status, Response
-from app.database import init_db, get_connection
+from app.database import init_db
 from app.schemas import ExpenseCreate, UserCredentials
 from app.summary import summarize_expenses
-from app.repository import fetch_user_expenses, insert_expense, remove_user_expense, update_user_expense
+from app.repository import (
+    create_user,
+    fetch_user_expenses,
+    find_user_by_username,
+    insert_expense,
+    remove_user_expense,
+    update_user_expense,
+)
 from app.csv_exporter import export_expenses_to_csv
 
 from app.security import (
@@ -22,12 +29,7 @@ def create_app(db_path: str="expenses.db") -> FastAPI:
     def register(credentials: UserCredentials):
         hashed = hash_password(credentials.password)
         try:
-            with get_connection(db_path) as conn:
-                cursor = conn.execute(
-                    "INSERT INTO users (username, password_hash) VALUES (?, ?)",
-                    (credentials.username, hashed),
-                )
-                user_id = cursor.lastrowid
+            user_id = create_user(db_path, credentials.username ,hashed)
         except sqlite3.IntegrityError:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
@@ -37,19 +39,15 @@ def create_app(db_path: str="expenses.db") -> FastAPI:
 
     @app.post("/api/auth/login")
     def login(credentials: UserCredentials):
-        with get_connection(db_path) as conn:
-            row = conn.execute(
-                "SELECT id, username, password_hash FROM users WHERE username = ?",
-                (credentials.username,)
-            ).fetchone()
+        user = find_user_by_username(db_path, credentials.username)
 
-        if not row or not verify_password(credentials.password, row["password_hash"]):
+        if not user or not verify_password(credentials.password, user["password_hash"]):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid credentials"
             )
 
-        token = create_access_token(row["id"], row["username"])
+        token = create_access_token(user["id"], user["username"])
         return {"access_token": token, "token_type": "bearer"}
 
 

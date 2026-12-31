@@ -69,3 +69,20 @@ def update_user_expense(
         "id": expense_id,
         **expense.model_dump()
     }
+
+def create_user(db_path: str, username: str, password_hash: str) -> int:
+    with get_connection(db_path) as conn:
+        cursor = conn.execute(
+            "INSERT INTO users (username, password_hash) VALUES (?, ?)",
+            (username, password_hash),
+        )
+        return int(cursor.lastrowid)
+
+
+def find_user_by_username(db_path: str, username: str) -> dict | None:
+    with get_connection(db_path) as conn:
+        row = conn.execute(
+            "SELECT id, username, password_hash FROM users WHERE username = ?",
+            (username,),
+        ).fetchone()
+    return dict(row) if row else None

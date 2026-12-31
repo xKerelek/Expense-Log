@@ -1,6 +1,7 @@
 import sqlite3
 
-from fastapi import Depends, FastAPI, HTTPException, status, Response
+from fastapi import Depends, FastAPI, HTTPException, status, Response, Request
+from fastapi.middleware.cors import CORSMiddleware
 from app.database import init_db
 from app.schemas import ExpenseCreate, UserCredentials
 from app.summary import summarize_expenses
@@ -24,6 +25,26 @@ from app.security import (
 def create_app(db_path: str="expenses.db") -> FastAPI:
     app = FastAPI(title="Expenses-Log API")
     init_db(db_path)
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+        allow_methods=["GET", "POST", "PUT", "DELETE"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
+
+    @app.middleware("http")
+    async def add_security_headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Content-Security-Policy"] = "default-src 'self'"
+        return response
+
+    @app.get("/api/health")
+    def health():
+        return {"status": "ok"}
+
 
     @app.post("/api/auth/register", status_code=status.HTTP_201_CREATED)
     def register(credentials: UserCredentials):

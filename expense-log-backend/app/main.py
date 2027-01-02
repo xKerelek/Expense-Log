@@ -22,13 +22,20 @@ from app.security import (
     verify_password
 )
 
+ALLOWED_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Content-Security-Policy": "default-src 'self'",
+}
+
 def create_app(db_path: str="expenses.db") -> FastAPI:
     app = FastAPI(title="Expenses-Log API")
     init_db(db_path)
 
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+        allow_origins=ALLOWED_ORIGINS,
         allow_methods=["GET", "POST", "PUT", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],
     )
@@ -36,9 +43,8 @@ def create_app(db_path: str="expenses.db") -> FastAPI:
     @app.middleware("http")
     async def add_security_headers(request: Request, call_next):
         response = await call_next(request)
-        response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["X-Frame-Options"] = "DENY"
-        response.headers["Content-Security-Policy"] = "default-src 'self'"
+        for headers, value in SECURITY_HEADERS.items():
+            response.headers[headers] = value
         return response
 
     @app.get("/api/health")
